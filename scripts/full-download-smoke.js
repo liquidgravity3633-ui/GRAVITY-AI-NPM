@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -44,6 +45,22 @@ async function main() {
     console.log('File size: ' + stats.size + ' bytes');
     console.log('SHA-256: ' + hash.digest('hex'));
     console.log('MZ header: verified');
+
+    const signatureOutput = execFileSync('powershell.exe', [
+      '-NoLogo',
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      "$signature = Get-AuthenticodeSignature -LiteralPath $env:GRAVITY_INSTALLER_PATH; $subject = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { '' }; [Console]::Out.WriteLine($signature.Status.ToString() + '|' + $subject)"
+    ], {
+      encoding: 'utf8',
+      env: { ...process.env, GRAVITY_INSTALLER_PATH: actualPath }
+    }).trim();
+    const separator = signatureOutput.indexOf('|');
+    const signatureStatus = separator >= 0 ? signatureOutput.slice(0, separator) : signatureOutput;
+    const signerSubject = separator >= 0 ? signatureOutput.slice(separator + 1) : '';
+    console.log('Authenticode status: ' + (signatureStatus || 'unknown'));
+    console.log('Signer: ' + (signerSubject || 'none'));
     console.log('Execution: skipped; the downloaded application was not launched.');
   } finally {
     if (previousLocalAppData === undefined) {

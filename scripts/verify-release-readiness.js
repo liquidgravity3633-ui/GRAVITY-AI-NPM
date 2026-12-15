@@ -1,6 +1,6 @@
 'use strict';
 
-const { OFFICIAL_PAGE, extractExecutableUrl, isAllowedDownloadUrl } = require('../lib/installer');
+const { OFFICIAL_PAGE, extractExecutableUrl, fetchInstallerResponse, isAllowedDownloadUrl } = require('../lib/installer');
 
 function extractTitle(html) {
   const startTag = html.indexOf('<title');
@@ -33,20 +33,19 @@ async function probeInstaller(url) {
       console.log('RESULT: REFUSED — installer URL is not on the official HTTPS EXE host.');
       return;
     }
-    const response = await fetch(url, {
+    const response = await fetchInstallerResponse(url, {
       headers: {
         'user-agent': 'GRAVITY-AI-release-readiness-check/1.0.0',
         range: 'bytes=0-1'
       },
-      signal: AbortSignal.timeout(30000),
-      redirect: 'follow'
+      signal: AbortSignal.timeout(30000)
     });
     console.log('Installer probe HTTP status: ' + response.status);
     console.log('Installer final URL: ' + response.url);
     console.log('Installer content type: ' + (response.headers.get('content-type') || 'not provided'));
     console.log('Installer content length: ' + (response.headers.get('content-length') || 'not provided'));
-    if (!response.ok || !isAllowedDownloadUrl(response.url)) {
-      console.log('RESULT: NOT VERIFIED — download response failed or left the official host.');
+    if (!response.ok) {
+      console.log('RESULT: NOT VERIFIED — download response failed.');
       await response.body?.cancel().catch(() => {});
       return;
     }

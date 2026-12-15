@@ -1,39 +1,68 @@
-# ☄️ GRAVITY AI — npm Installer for Windows
+# ☄️ GRAVITY AI — Windows launcher for npm
 
-**Install GRAVITY AI on Windows from PowerShell using npm.**
+Run GRAVITY AI from PowerShell with a simple command.
 
-GRAVITY-AI-NPM is the planned command-line installer for the official GRAVITY AI Windows application. The goal is to make installation simple with a short npm command.
+> **Status:** Source code is in this repository. It has not yet been published to npm, and the download flow has not yet been verified against the live Windows download page. Do not treat the commands below as available until the package is published and the live download has been tested.
 
-## Planned usage
+## Planned install and launch
 
 ```powershell
 npm install -g gravity-ai
 gravity-ai
 ```
 
-> **Project status:** These commands are planned. The npm package has not been published yet, so they will not work until the installer is implemented and released on the npm registry.
+The first launch is designed to:
+1. Read the official GRAVITY AI Windows download page.
+2. Find a direct HTTPS `.exe` link hosted on that same official website.
+3. Download the file and verify that it has a Windows executable (MZ) header.
+4. Save it under your Windows local application data folder.
+5. Launch the downloaded application.
 
-## What it is intended to do
+The launcher does **not** run during npm installation. It only downloads and launches the app when you run `gravity-ai`.
 
-1. Install the GRAVITY AI command-line launcher through npm.
-2. Run the `gravity-ai` command in PowerShell.
-3. Download or launch the official GRAVITY AI Windows application from the official download source.
+## Commands
 
-The installer will be designed for supported 64-bit Windows systems. Exact installation behavior and requirements will be documented after implementation and testing.
+| Command | Description |
+| --- | --- |
+| `gravity-ai` | Download the app if needed, then launch it |
+| `gravity-ai --update` | Download the current EXE again from the official page, then launch |
+| `gravity-ai --download-only` | Download without launching |
+| `gravity-ai --open-site` | Open the official download page |
+| `gravity-ai --help` | Show help |
+| `gravity-ai --version` | Show launcher version |
 
-## Official GRAVITY AI links
+## Requirements
 
-- **Windows download:** https://gravity-windows.vercel.app/
+- Windows 64-bit (x64)
+- Node.js 18 or later
+- npm
+- Internet connection for the initial download and updates
+
+## Official links
+
+- **GRAVITY AI Windows downloads:** https://gravity-windows.vercel.app/
 - **GRAVITY AI web app:** https://gravity-ai-ask-anything.lovable.app/
-
-## Requirements (planned)
-
-- Windows 10 or later (64-bit)
-- Node.js and npm
+- **Source repository:** https://github.com/liquidgravity3633-ui/GRAVITY-AI-NPM
 
 ## Development
 
-This repository contains the npm installer project. The package name, download process, supported Windows versions, and release instructions will be finalized before the first public npm release.
+Clone the repository, then run:
+
+```powershell
+npm test
+node .\bin\gravity-ai.js --help
+```
+
+The project uses only Node.js built-in modules; there are no runtime npm dependencies.
+
+## Important release checklist
+
+Before publishing to npm:
+- Confirm that the unscoped npm package name `gravity-ai` is available and can be published by the maintainer.
+- Test the live download page and verify that it exposes exactly one direct x64 Windows EXE link.
+- Verify the downloaded app's publisher/signature and checksum through the official release process. The MZ-header check only confirms that the file looks like a Windows executable; it does not prove authenticity.
+- Test install, first launch, repeat launch, and update on a clean Windows 10/11 x64 machine.
+- Update this README with the tested app version and verified download behavior.
 
 ## Creator
 

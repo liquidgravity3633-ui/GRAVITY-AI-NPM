@@ -1,0 +1,40 @@
+{
+  "name": "gravity-ai",
+  "version": "1.0.0",
+  "description": "Official GRAVITY AI Windows application launcher and downloader.",
+  "license": "MIT",
+  "author": "Nihaal Menon",
+  "homepage": "https://gravity-windows.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liquidgravity3633-ui/GRAVITY-AI-NPM.git"
+  },
+  "bugs": {
+    "url": "https://github.com/liquidgravity3633-ui/GRAVITY-AI-NPM/issues"
+  },
+  "type": "commonjs",
+  "bin": {
+    "gravity-ai": "./bin/gravity-ai.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "files": [
+    "bin/",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "gravity-ai",
+    "windows",
+    "installer",
+    "launcher",
+    "nihaal-menon"
+  ]
+}

@@ -2,7 +2,7 @@
 
 Run GRAVITY AI from PowerShell with a simple command.
 
-> **Status:** Source code is in this repository. It has not yet been published to npm, and the download flow has not yet been verified against the live Windows download page. Do not treat the commands below as available until the package is published and the live download has been tested.
+> **Status:** The Windows GitHub Actions suite currently passes all 5 unit tests. The package is not published to npm. The live Windows download flow and the unscoped npm name `gravity-ai` have not yet been verified, so the install commands below are planned and are not yet available.
 
 ## Planned install and launch
 
@@ -58,7 +58,7 @@ The project uses only Node.js built-in modules; there are no runtime npm depende
 ## Important release checklist
 
 Before publishing to npm:
-- Confirm that the unscoped npm package name `gravity-ai` is available and can be published by the maintainer.
+- Verify the exact npm registry result for `gravity-ai` and confirm the package name can be published by the maintainer.
 - Test the live download page and verify that it exposes exactly one direct x64 Windows EXE link.
 - Verify the downloaded app's publisher/signature and checksum through the official release process. The MZ-header check only confirms that the file looks like a Windows executable; it does not prove authenticity.
 - Test install, first launch, repeat launch, and update on a clean Windows 10/11 x64 machine.

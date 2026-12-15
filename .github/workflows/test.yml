@@ -18,3 +18,5 @@ jobs:
           node-version: 20
       - name: Run unit tests
         run: npm test
+      - name: Validate npm package contents
+        run: npm pack --dry-run

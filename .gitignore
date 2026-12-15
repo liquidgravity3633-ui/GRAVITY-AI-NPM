@@ -1,0 +1,5 @@
+node_modules/
+coverage/
+*.download
+.DS_Store
+Thumbs.db

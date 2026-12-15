@@ -63,7 +63,7 @@ async function main() {
       console.log('Authenticode status: ' + (signatureStatus || 'unknown'));
       console.log('Signer: ' + (signerSubject || 'none'));
     } catch (error) {
-      const firstLine = String(error.message || error).split(/\\r?\\n/)[0];
+      const firstLine = String(error.message || error).split(/\r?\n/)[0];
       console.log('Authenticode status: NOT VERIFIED (' + firstLine + ')');
     }
     console.log('Execution: skipped; the downloaded application was not launched.');

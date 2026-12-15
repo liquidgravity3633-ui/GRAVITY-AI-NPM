@@ -22,20 +22,46 @@ async function checkOfficialDownloadPage() {
     const scriptSources = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
     console.log('Script files: ' + scriptSources.length);
     for (const src of scriptSources.slice(0, 8)) console.log('  script: ' + src);
-    const downloadContexts = [...html.matchAll(/.{0,100}(?:download|installer|windows|setup|\.exe).{0,160}/gi)]
-      .map((m) => m[0].replace(/\s+/g, ' '));
-    console.log('Download-related HTML snippets: ' + downloadContexts.length);
-    for (const snippet of downloadContexts.slice(0, 12)) console.log('  ' + snippet);
+    const iframeSrc = html.match(/<iframe[^>]+src=["']([^"']+)["']/i)?.[1];
+    if (iframeSrc) {
+      const iframeUrl = new URL(iframeSrc, OFFICIAL_PAGE);
+      console.log('Embedded page: ' + iframeUrl.href);
+      if (iframeUrl.protocol === 'https:' && iframeUrl.hostname === new URL(OFFICIAL_PAGE).hostname) {
+        const iframeResponse = await fetch(iframeUrl, {
+          headers: { 'user-agent': 'GRAVITY-AI-release-readiness-check/1.0.0' },
+          signal: AbortSignal.timeout(20000)
+        });
+        console.log('Embedded page HTTP status: ' + iframeResponse.status);
+        if (iframeResponse.ok) {
+          const iframeHtml = await iframeResponse.text();
+          console.log('Embedded page HTML bytes: ' + Buffer.byteLength(iframeHtml));
+          const iframeTitle = iframeHtml.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.trim();
+          console.log('Embedded page title: ' + (iframeTitle || 'not found'));
+          const iframeScripts = [...iframeHtml.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
+          console.log('Embedded page script files: ' + iframeScripts.length);
+          for (const src of iframeScripts.slice(0, 8)) console.log('  embedded script: ' + src);
+          try {
+            const iframeExe = extractExecutableUrl(iframeHtml, iframeUrl.href);
+            console.log('RESULT: Found one unambiguous HTTPS EXE link in embedded page.');
+            console.log('Installer URL: ' + iframeExe);
+          } catch (error) {
+            console.log('Embedded page RESULT: NOT VERIFIED — ' + error.message);
+            const contexts = [...iframeHtml.matchAll(/.{0,100}(?:download|installer|windows|setup|\\.exe).{0,160}/gi)]
+              .map((m) => m[0].replace(/\\s+/g, ' '));
+            console.log('Embedded page download-related snippets: ' + contexts.length);
+            for (const snippet of contexts.slice(0, 12)) console.log('  ' + snippet);
+          }
+        }
+      }
+    } else {
+      console.log('No iframe was found in the page HTML.');
+    }
     try {
       const url = extractExecutableUrl(html, OFFICIAL_PAGE);
-      console.log('RESULT: Found one unambiguous HTTPS EXE link on the official host.');
+      console.log('Homepage RESULT: Found one unambiguous HTTPS EXE link on the official host.');
       console.log('Installer URL: ' + url);
     } catch (error) {
-      console.log('RESULT: NOT VERIFIED — ' + error.message);
-      const matches = [...html.matchAll(/https?:[^\s"'<>]+\.exe(?:\?[^\s"'<>]*)?/gi)]
-        .map((match) => match[0].replace(/&amp;/g, '&'));
-      console.log('Other visible EXE-like URLs in raw HTML: ' + matches.length);
-      for (const match of matches.slice(0, 5)) console.log('  ' + match);
+      console.log('Homepage RESULT: NOT VERIFIED — ' + error.message);
     }
   } catch (error) {
     console.log('RESULT: NOT VERIFIED — request failed: ' + error.message);

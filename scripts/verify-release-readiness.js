@@ -2,6 +2,60 @@
 
 const { OFFICIAL_PAGE, extractExecutableUrl } = require('../lib/installer');
 
+function extractTitle(html) {
+  const startTag = html.indexOf('<title');
+  if (startTag < 0) return 'not found';
+  const contentStart = html.indexOf('>', startTag);
+  const contentEnd = html.indexOf('</title>', contentStart + 1);
+  return contentStart < 0 || contentEnd < 0
+    ? 'not found'
+    : html.slice(contentStart + 1, contentEnd).trim();
+}
+
+function printExeContexts(label, source) {
+  let cursor = 0;
+  let count = 0;
+  while ((cursor = source.toLowerCase().indexOf('.exe', cursor)) !== -1 && count < 10) {
+    const start = Math.max(0, cursor - 180);
+    const end = Math.min(source.length, cursor + 80);
+    console.log(label + ': ' + source.slice(start, end).replace(/\s+/g, ' '));
+    cursor += 4;
+    count += 1;
+  }
+  if (count === 0) console.log(label + ': no .exe string found');
+}
+
+async function inspectHtml(label, pageUrl, html) {
+  console.log(label + ' page title: ' + extractTitle(html));
+  const hrefs = [...html.matchAll(/href=["']([^"']+)["']/gi)].map((m) => m[1]);
+  console.log(label + ' href count: ' + hrefs.length);
+  for (const href of hrefs.slice(0, 25)) console.log('  href: ' + href);
+  const scripts = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
+  console.log(label + ' script files: ' + scripts.length);
+  for (const src of scripts.slice(0, 12)) {
+    console.log('  script: ' + src);
+    try {
+      const scriptUrl = new URL(src, pageUrl);
+      if (scriptUrl.protocol !== 'https:' || scriptUrl.hostname !== new URL(OFFICIAL_PAGE).hostname) continue;
+      const response = await fetch(scriptUrl, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) continue;
+      const js = await response.text();
+      printExeContexts(label + ' EXE context in script', js);
+      try {
+        const url = extractExecutableUrl(js, pageUrl);
+        console.log(label + ' RESULT: official-host EXE link found in script: ' + url);
+      } catch {}
+    } catch {}
+  }
+  try {
+    const url = extractExecutableUrl(html, pageUrl);
+    console.log(label + ' RESULT: official-host EXE link found in HTML: ' + url);
+  } catch (error) {
+    console.log(label + ' RESULT: NOT VERIFIED — ' + error.message);
+    printExeContexts(label + ' EXE context in HTML', html);
+  }
+}
+
 async function checkOfficialDownloadPage() {
   console.log('\n[Release check] Official Windows download page');
   try {
@@ -16,52 +70,31 @@ async function checkOfficialDownloadPage() {
     }
 
     const html = await response.text();
-    console.log('HTML bytes: ' + Buffer.byteLength(html));
-    const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim();
-    console.log('Page title: ' + (title || 'not found'));
-    const scriptSources = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
-    console.log('Script files: ' + scriptSources.length);
-    for (const src of scriptSources.slice(0, 8)) console.log('  script: ' + src);
+    console.log('Homepage HTML bytes: ' + Buffer.byteLength(html));
+    await inspectHtml('Homepage', OFFICIAL_PAGE, html);
+
     const iframeSrc = html.match(/<iframe[^>]+src=["']([^"']+)["']/i)?.[1];
-    if (iframeSrc) {
-      const iframeUrl = new URL(iframeSrc, OFFICIAL_PAGE);
-      console.log('Embedded page: ' + iframeUrl.href);
-      if (iframeUrl.protocol === 'https:' && iframeUrl.hostname === new URL(OFFICIAL_PAGE).hostname) {
-        const iframeResponse = await fetch(iframeUrl, {
-          headers: { 'user-agent': 'GRAVITY-AI-release-readiness-check/1.0.0' },
-          signal: AbortSignal.timeout(20000)
-        });
-        console.log('Embedded page HTTP status: ' + iframeResponse.status);
-        if (iframeResponse.ok) {
-          const iframeHtml = await iframeResponse.text();
-          console.log('Embedded page HTML bytes: ' + Buffer.byteLength(iframeHtml));
-          const iframeTitle = iframeHtml.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.trim();
-          console.log('Embedded page title: ' + (iframeTitle || 'not found'));
-          const iframeScripts = [...iframeHtml.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]);
-          console.log('Embedded page script files: ' + iframeScripts.length);
-          for (const src of iframeScripts.slice(0, 8)) console.log('  embedded script: ' + src);
-          try {
-            const iframeExe = extractExecutableUrl(iframeHtml, iframeUrl.href);
-            console.log('RESULT: Found one unambiguous HTTPS EXE link in embedded page.');
-            console.log('Installer URL: ' + iframeExe);
-          } catch (error) {
-            console.log('Embedded page RESULT: NOT VERIFIED — ' + error.message);
-            const contexts = [...iframeHtml.matchAll(/.{0,100}(?:download|installer|windows|setup|\\.exe).{0,160}/gi)]
-              .map((m) => m[0].replace(/\\s+/g, ' '));
-            console.log('Embedded page download-related snippets: ' + contexts.length);
-            for (const snippet of contexts.slice(0, 12)) console.log('  ' + snippet);
-          }
-        }
-      }
-    } else {
-      console.log('No iframe was found in the page HTML.');
+    if (!iframeSrc) {
+      console.log('Embedded page: no iframe found');
+      return;
     }
-    try {
-      const url = extractExecutableUrl(html, OFFICIAL_PAGE);
-      console.log('Homepage RESULT: Found one unambiguous HTTPS EXE link on the official host.');
-      console.log('Installer URL: ' + url);
-    } catch (error) {
-      console.log('Homepage RESULT: NOT VERIFIED — ' + error.message);
+
+    const iframeUrl = new URL(iframeSrc, OFFICIAL_PAGE);
+    console.log('Embedded page URL: ' + iframeUrl.href);
+    if (iframeUrl.protocol !== 'https:' || iframeUrl.hostname !== new URL(OFFICIAL_PAGE).hostname) {
+      console.log('Embedded page RESULT: refused because it is not on the official HTTPS host.');
+      return;
+    }
+
+    const iframeResponse = await fetch(iframeUrl, {
+      headers: { 'user-agent': 'GRAVITY-AI-release-readiness-check/1.0.0' },
+      signal: AbortSignal.timeout(20000)
+    });
+    console.log('Embedded page HTTP status: ' + iframeResponse.status);
+    if (iframeResponse.ok) {
+      const iframeHtml = await iframeResponse.text();
+      console.log('Embedded page HTML bytes: ' + Buffer.byteLength(iframeHtml));
+      await inspectHtml('Embedded page', iframeUrl.href, iframeHtml);
     }
   } catch (error) {
     console.log('RESULT: NOT VERIFIED — request failed: ' + error.message);
@@ -88,6 +121,7 @@ async function checkNpmName() {
       console.log('Repository: ' + (metadata.repository?.url || 'not listed'));
       console.log('Maintainers: ' + ((metadata.maintainers || []).map((item) => item.username).join(', ') || 'not listed'));
       console.log('Created: ' + (metadata.time?.created || 'not listed'));
+      console.log('Published versions: ' + (Object.keys(metadata.versions || {}).length));
       return;
     }
     console.log('RESULT: NOT VERIFIED — registry returned HTTP ' + response.status + '.');

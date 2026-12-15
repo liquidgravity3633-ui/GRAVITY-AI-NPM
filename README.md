@@ -2,14 +2,16 @@
 
 Run GRAVITY AI from PowerShell with a simple command.
 
-> **Status:** The Windows GitHub Actions suite currently passes all 5 unit tests. The package is not published to npm. The live Windows download flow and the unscoped npm name `gravity-ai` have not yet been verified, so the install commands below are planned and are not yet available.
+> **Status:** The `gravity-ai` npm name is already registered, so this project uses the alternative name `gravity-ai-nihaal-menon` (the registry had no package record for this candidate at the last check). The project is not published yet. Windows tests and the real installer redirect checks are being run in GitHub Actions.
 
 ## Planned install and launch
 
 ```powershell
-npm install -g gravity-ai
+npm install -g gravity-ai-nihaal-menon
 gravity-ai
 ```
+
+The npm package name is `gravity-ai-nihaal-menon`; the installed PowerShell command remains `gravity-ai`.
 
 The first launch is designed to:
 1. Read the official GRAVITY AI Windows download page.
@@ -43,6 +45,7 @@ The launcher does **not** run during npm installation. It only downloads and lau
 - **GRAVITY AI Windows downloads:** https://gravity-windows.vercel.app/
 - **GRAVITY AI web app:** https://gravity-ai-ask-anything.lovable.app/
 - **Source repository:** https://github.com/liquidgravity3633-ui/GRAVITY-AI-NPM
+- **npm package name (planned):** `gravity-ai-nihaal-menon`
 
 ## Development
 
@@ -58,7 +61,7 @@ The project uses only Node.js built-in modules; there are no runtime npm depende
 ## Important release checklist
 
 Before publishing to npm:
-- Verify the exact npm registry result for `gravity-ai` and confirm the package name can be published by the maintainer.
+- Recheck `gravity-ai-nihaal-menon` in the npm registry immediately before publishing; a missing registry record is not a guarantee that publication will succeed.
 - Test the live download page and verify that it exposes exactly one direct x64 Windows EXE link.
 - Verify the downloaded app's publisher/signature and checksum through the official release process. The MZ-header check only confirms that the file looks like a Windows executable; it does not prove authenticity.
 - Test install, first launch, repeat launch, and update on a clean Windows 10/11 x64 machine.

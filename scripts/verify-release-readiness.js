@@ -105,6 +105,7 @@ async function inspectHtml(label, pageUrl, html) {
   try {
     const url = extractExecutableUrl(html, pageUrl);
     console.log(label + ' RESULT: official-host EXE link found in HTML: ' + url);
+    if (label === 'Embedded page') await probeInstaller(url);
   } catch (error) {
     console.log(label + ' RESULT: NOT VERIFIED — ' + error.message);
     printExeContexts(label + ' EXE context in HTML', html);

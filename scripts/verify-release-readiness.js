@@ -1,6 +1,6 @@
 'use strict';
 
-const { OFFICIAL_PAGE, extractExecutableUrl } = require('../lib/installer');
+const { OFFICIAL_PAGE, extractExecutableUrl, isAllowedDownloadUrl } = require('../lib/installer');
 
 function extractTitle(html) {
   const startTag = html.indexOf('<title');
@@ -23,6 +23,61 @@ function printExeContexts(label, source) {
     count += 1;
   }
   if (count === 0) console.log(label + ': no .exe string found');
+}
+
+
+async function probeInstaller(url) {
+  console.log('\n[Release check] Read-only installer header probe');
+  try {
+    if (!isAllowedDownloadUrl(url)) {
+      console.log('RESULT: REFUSED — installer URL is not on the official HTTPS EXE host.');
+      return;
+    }
+    const response = await fetch(url, {
+      headers: {
+        'user-agent': 'GRAVITY-AI-release-readiness-check/1.0.0',
+        range: 'bytes=0-1'
+      },
+      signal: AbortSignal.timeout(30000),
+      redirect: 'follow'
+    });
+    console.log('Installer probe HTTP status: ' + response.status);
+    console.log('Installer final URL: ' + response.url);
+    console.log('Installer content type: ' + (response.headers.get('content-type') || 'not provided'));
+    console.log('Installer content length: ' + (response.headers.get('content-length') || 'not provided'));
+    if (!response.ok || !isAllowedDownloadUrl(response.url)) {
+      console.log('RESULT: NOT VERIFIED — download response failed or left the official host.');
+      await response.body?.cancel().catch(() => {});
+      return;
+    }
+
+    const reader = response.body?.getReader();
+    if (!reader) {
+      console.log('RESULT: NOT VERIFIED — no response body was returned.');
+      return;
+    }
+    const chunks = [];
+    let total = 0;
+    try {
+      while (total < 2) {
+        const part = await reader.read();
+        if (part.done) break;
+        chunks.push(Buffer.from(part.value));
+        total += part.value.length;
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+    const header = Buffer.concat(chunks, total);
+    if (header.length >= 2 && header[0] === 0x4d && header[1] === 0x5a) {
+      console.log('RESULT: Installer starts with a Windows MZ executable header. File was not saved or executed.');
+    } else {
+      console.log('RESULT: NOT VERIFIED — first two bytes are not the Windows MZ header.');
+    }
+  } catch (error) {
+    console.log('RESULT: NOT VERIFIED — installer probe failed: ' + error.message);
+  }
 }
 
 async function inspectHtml(label, pageUrl, html) {
@@ -127,6 +182,25 @@ async function checkNpmName() {
     console.log('RESULT: NOT VERIFIED — registry returned HTTP ' + response.status + '.');
   } catch (error) {
     console.log('RESULT: NOT VERIFIED — registry request failed: ' + error.message);
+  }
+
+  console.log('\n[Release check] Candidate npm package names');
+  for (const candidate of ['gravity-ai-nihaal-menon', 'gravity-ai-windows-nihaal', 'gravity-ai-installer-nihaal']) {
+    try {
+      const candidateResponse = await fetch('https://registry.npmjs.org/' + candidate, {
+        headers: { accept: 'application/vnd.npm.install-v1+json' },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (candidateResponse.status === 404) {
+        console.log(candidate + ': no package record currently exists (potentially available; not a publishing guarantee).');
+      } else if (candidateResponse.ok) {
+        console.log(candidate + ': already registered.');
+      } else {
+        console.log(candidate + ': not verified (HTTP ' + candidateResponse.status + ').');
+      }
+    } catch (error) {
+      console.log(candidate + ': not verified (' + error.message + ').');
+    }
   }
 }
 

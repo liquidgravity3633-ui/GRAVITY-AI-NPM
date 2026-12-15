@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-const os = require('node:os');
-const path = require('node:path');
-const fs = require('node:fs/promises');
 const { downloadOfficialApp, getInstallPath, isValidWindowsExecutable } = require('../lib/installer');
 
 function printHelp() {
@@ -37,7 +34,8 @@ async function main() {
   if (process.platform !== 'win32' || process.arch !== 'x64') {
     throw new Error('GRAVITY AI desktop launcher currently supports 64-bit Windows only.');
   }
-  if (process.version.match(/^v(\d+)/) && Number(RegExp.$1) < 18) {
+  const nodeMajor = Number(process.versions.node.split('.')[0]);
+  if (!Number.isInteger(nodeMajor) || nodeMajor < 18) {
     throw new Error('Node.js 18 or later is required. Update Node.js, then try again.');
   }
 

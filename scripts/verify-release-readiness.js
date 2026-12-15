@@ -166,9 +166,7 @@ async function checkNpmName() {
     if (response.status === 404) {
       console.log('RESULT: No package metadata currently exists for gravity-ai (potentially available).');
       console.log('This does not prove the name is publishable or owned by the maintainer.');
-      return;
-    }
-    if (response.ok) {
+    } else if (response.ok) {
       const metadata = await response.json();
       console.log('RESULT: NAME IS ALREADY REGISTERED — ' + (metadata.name || 'name unavailable'));
       console.log('Latest version: ' + (metadata['dist-tags']?.latest || 'none published'));
@@ -177,13 +175,15 @@ async function checkNpmName() {
       console.log('Maintainers: ' + ((metadata.maintainers || []).map((item) => item.username).join(', ') || 'not listed'));
       console.log('Created: ' + (metadata.time?.created || 'not listed'));
       console.log('Published versions: ' + (Object.keys(metadata.versions || {}).length));
-      return;
+    } else {
+      console.log('RESULT: NOT VERIFIED — registry returned HTTP ' + response.status + '.');
     }
-    console.log('RESULT: NOT VERIFIED — registry returned HTTP ' + response.status + '.');
   } catch (error) {
     console.log('RESULT: NOT VERIFIED — registry request failed: ' + error.message);
   }
+}
 
+async function checkCandidateNpmNames() {
   console.log('\n[Release check] Candidate npm package names');
   for (const candidate of ['gravity-ai-nihaal-menon', 'gravity-ai-windows-nihaal', 'gravity-ai-installer-nihaal']) {
     try {
@@ -203,8 +203,8 @@ async function checkNpmName() {
     }
   }
 }
-
 (async () => {
   await checkOfficialDownloadPage();
   await checkNpmName();
+  await checkCandidateNpmNames();
 })();

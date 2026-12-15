@@ -17,6 +17,14 @@ async function checkOfficialDownloadPage() {
 
     const html = await response.text();
     console.log(`HTML bytes: ${Buffer.byteLength(html)}`);
+    const title = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.trim();
+    console.log(`Page title: ${title || 'not found'}`);
+    const scriptSources = [...html.matchAll(/<script[^>]+src=[\"']([^\"']+)[\"']/gi)].map((m) => m[1]);
+    console.log(`Script files: ${scriptSources.length}`);
+    for (const src of scriptSources.slice(0, 8)) console.log(`  script: ${src}`);
+    const downloadContexts = [...html.matchAll(/.{0,100}(?:download|installer|windows|setup|\\.exe).{0,160}/gi)].map((m) => m[0].replace(/\\s+/g, ' '));
+    console.log(`Download-related HTML snippets: ${downloadContexts.length}`);
+    for (const snippet of downloadContexts.slice(0, 12)) console.log(`  ${snippet}`);
     try {
       const url = extractExecutableUrl(html, OFFICIAL_PAGE);
       console.log('RESULT: Found one unambiguous HTTPS EXE link on the official host.');
@@ -47,7 +55,11 @@ async function checkNpmName() {
     }
     if (response.ok) {
       const metadata = await response.json();
-      console.log(`RESULT: NAME IS ALREADY REGISTERED — latest version: ${metadata['dist-tags']?.latest || 'unknown'}`);
+      console.log(`RESULT: NAME IS ALREADY REGISTERED — ${metadata.name || 'name unavailable'}`);
+      console.log(`Latest version: ${metadata['dist-tags']?.latest || 'none published'}`);
+      console.log(`Description: ${metadata.description || 'none'}`);
+      console.log(`Repository: ${metadata.repository?.url || 'not listed'}`);
+      console.log(`Maintainers: ${(metadata.maintainers || []).map((item) => item.username).join(', ') || 'not listed'}`);
       return;
     }
     console.log(`RESULT: NOT VERIFIED — registry returned HTTP ${response.status}.`);

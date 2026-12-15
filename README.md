@@ -2,7 +2,7 @@
 
 Run GRAVITY AI from PowerShell with a simple command.
 
-> **Status:** Windows GitHub Actions passed all 13 unit tests and `npm pack --dry-run`. The official homepage embeds `/gravity-ai.html`; that page exposes the x64 installer `Gravity-AI-Portable-1.0.2-x64.exe`. A read-only check followed the approved Dropbox CDN redirect and verified the first two bytes are the Windows `MZ` executable header. The installer has not yet been fully downloaded, signature-verified, or launched on a clean Windows machine. The npm package `gravity-ai-nihaal-menon` is not published; the registry had no record for it at the last check. The requested name `gravity-ai` is already registered (with no published versions visible).
+> **Status:** Windows GitHub Actions passed all 13 unit tests and `npm pack --dry-run`. A separate Windows smoke test successfully downloaded the complete official x64 installer (`Gravity-AI-Portable-1.0.2-x64.exe`, 111,385,072 bytes), verified its Windows `MZ` header, calculated SHA-256 `0d4f05dc0404db657f1af4e4f809030dc0355cd0bb7b4e98146546a2335e7c55`, and removed the temporary copy without launching it. The official page's embedded `/gravity-ai.html` provides the download URL; its redirect to Dropbox's CDN is explicitly allow-listed. Authenticode publisher/signature validation and launching the application on a clean Windows machine remain untested. The npm package `gravity-ai-nihaal-menon` is not published; the registry had no record for it at the last check. The requested name `gravity-ai` is already registered (with no published versions visible).
 
 ## Planned install and launch
 
@@ -66,7 +66,7 @@ Before publishing to npm:
 - Publish from the maintainer's authenticated npm account. Never paste an npm password or token into chat.
 - Download the entire installer on a clean Windows 10/11 x64 machine, then verify its publisher/signature and checksum.
 - Verify the downloaded app's publisher/signature and checksum through the official release process. The MZ-header check only confirms that the file looks like a Windows executable; it does not prove authenticity.
-- Test install, first launch, repeat launch, and update on a clean Windows 10/11 x64 machine.
+- Verify the Authenticode publisher/signature, then test first launch, repeat launch, and update on a clean Windows 10/11 x64 machine.
 - Update this README with the tested app version and verified download behavior.
 
 ## Creator

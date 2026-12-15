@@ -46,21 +46,26 @@ async function main() {
     console.log('SHA-256: ' + hash.digest('hex'));
     console.log('MZ header: verified');
 
-    const signatureOutput = execFileSync('powershell.exe', [
-      '-NoLogo',
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      "$signature = Get-AuthenticodeSignature -LiteralPath $env:GRAVITY_INSTALLER_PATH; $subject = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { '' }; [Console]::Out.WriteLine($signature.Status.ToString() + '|' + $subject)"
-    ], {
-      encoding: 'utf8',
-      env: { ...process.env, GRAVITY_INSTALLER_PATH: actualPath }
-    }).trim();
-    const separator = signatureOutput.indexOf('|');
-    const signatureStatus = separator >= 0 ? signatureOutput.slice(0, separator) : signatureOutput;
-    const signerSubject = separator >= 0 ? signatureOutput.slice(separator + 1) : '';
-    console.log('Authenticode status: ' + (signatureStatus || 'unknown'));
-    console.log('Signer: ' + (signerSubject || 'none'));
+    try {
+      const signatureOutput = execFileSync('powershell.exe', [
+        '-NoLogo',
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        "$signature = Get-AuthenticodeSignature -LiteralPath $env:GRAVITY_INSTALLER_PATH; $subject = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { '' }; [Console]::Out.WriteLine($signature.Status.ToString() + '|' + $subject)"
+      ], {
+        encoding: 'utf8',
+        env: { ...process.env, GRAVITY_INSTALLER_PATH: actualPath }
+      }).trim();
+      const separator = signatureOutput.indexOf('|');
+      const signatureStatus = separator >= 0 ? signatureOutput.slice(0, separator) : signatureOutput;
+      const signerSubject = separator >= 0 ? signatureOutput.slice(separator + 1) : '';
+      console.log('Authenticode status: ' + (signatureStatus || 'unknown'));
+      console.log('Signer: ' + (signerSubject || 'none'));
+    } catch (error) {
+      const firstLine = String(error.message || error).split(/\\r?\\n/)[0];
+      console.log('Authenticode status: NOT VERIFIED (' + firstLine + ')');
+    }
     console.log('Execution: skipped; the downloaded application was not launched.');
   } finally {
     if (previousLocalAppData === undefined) {

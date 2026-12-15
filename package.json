@@ -1,5 +1,5 @@
 {
-  "name": "gravity-ai",
+  "name": "gravity-ai-nihaal-menon",
   "version": "1.0.0",
   "description": "Official GRAVITY AI Windows application launcher and downloader.",
   "license": "MIT",
@@ -19,8 +19,12 @@
   "engines": {
     "node": ">=18"
   },
-  "os": ["win32"],
-  "cpu": ["x64"],
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
   "files": [
     "bin/",
     "lib/",

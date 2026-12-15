@@ -20,3 +20,5 @@ jobs:
         run: npm test
       - name: Validate npm package contents
         run: npm pack --dry-run
+      - name: Check live download page and npm name (read-only)
+        run: node scripts/verify-release-readiness.js
